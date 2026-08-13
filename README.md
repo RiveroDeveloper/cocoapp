@@ -209,10 +209,3 @@ Create a `.env` file in both `backend/` and `frontend-vite/` directories with th
 VITE_SUPABASE_URL=https://your-project-id.supabase.co
 VITE_SUPABASE_SERVICE_ROLE_KEY=your_service_role_key_here
 ```
-
-## Authors
-
-- [Luis Alejandro Castrillón](https://github.com/lacastrilp)
-- [Sara López Marín](https://github.com/slopma)
-- [Nicolás Ospina](https://github.com/niosto)
-- [Samuel Enrique Rivero](https://github.com/SamuelRivero50)
