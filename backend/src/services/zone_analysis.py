@@ -20,21 +20,7 @@ def get_zone_analysis():
         arboles_data = arboles_response.data or []
 
         # Obtener cultivos activos
-        cultivos_response = supabase.table("cultivo").select("""
-            cultivo_id,
-            nombre,
-            poligono,
-            lote_id,
-            lote:lote_id (
-                lote_id,
-                nombre,
-                finca_id,
-                finca:finca_id (
-                    finca_id,
-                    nombre
-                )
-            )
-        """).eq("estado", True).execute()
+        cultivos_response = supabase.table("cultivo").select("cultivo_id, nombre, poligono, lote_id, lote:lote_id (lote_id, nombre, finca_id, finca:finca_id (finca_id, nombre))").eq("estado", True).execute()
 
         if hasattr(cultivos_response, 'error') and cultivos_response.error:
             raise HTTPException(status_code=500, detail=f"Error al obtener cultivos: {cultivos_response.error}")

@@ -110,34 +110,7 @@ async def get_zones_hierarchy():
     """Obtiene jerarquía completa para el mapa de zonas"""
     try:
         response = await run_in_threadpool(
-            lambda: supabase.table("finca").select("""
-                finca_id,
-                nombre,
-                created_at,
-                lotes:lote!lote_finca_id_fkey (
-                    lote_id,
-                    nombre,
-                    cultivos:cultivo!cultivo_lote_id_fkey (
-                        cultivo_id,
-                        nombre,
-                        arboles:arbol!arbol_cultivo_id_fkey (
-                            arbol_id,
-                            nombre,
-                            especie,
-                            frutos:fruto!fruto_arbol_id_fkey (
-                                fruto_id,
-                                especie,
-                                created_at,
-                                estado_cacao_id,
-                                estado_cacao!fruto_estado_cacao_id_fkey (
-                                    estado_cacao_id,
-                                    nombre
-                                )
-                            )
-                        )
-                    )
-                )
-            """).execute()
+            lambda: supabase.table("finca").select("finca_id, nombre, created_at, lotes:lote!lote_finca_id_fkey (lote_id, nombre, cultivos:cultivo!cultivo_lote_id_fkey (cultivo_id, nombre, arboles:arbol!arbol_cultivo_id_fkey (arbol_id, nombre, especie, frutos:fruto!fruto_arbol_id_fkey (fruto_id, especie, created_at, estado_cacao_id, estado_cacao!fruto_estado_cacao_id_fkey (estado_cacao_id, nombre)))))").execute()
         )
 
         if hasattr(response, 'error') and response.error:
@@ -178,34 +151,7 @@ async def get_stats(
     try:
         # Construir query dentro del lambda para evitar problemas de closure
         def build_and_execute_query():
-            query = supabase.table("finca").select("""
-                finca_id,
-                nombre,
-                created_at,
-                lotes:lote!lote_finca_id_fkey (
-                    lote_id,
-                    nombre,
-                    cultivos:cultivo!cultivo_lote_id_fkey (
-                        cultivo_id,
-                        nombre,
-                        arboles:arbol!arbol_cultivo_id_fkey (
-                            arbol_id,
-                            nombre,
-                            especie,
-                            frutos:fruto!fruto_arbol_id_fkey (
-                                fruto_id,
-                                especie,
-                                created_at,
-                                estado_cacao_id,
-                                estado_cacao!fruto_estado_cacao_id_fkey (
-                                    estado_cacao_id,
-                                    nombre
-                                )
-                            )
-                        )
-                    )
-                )
-            """)
+            query = supabase.table("finca").select("finca_id, nombre, created_at, lotes:lote!lote_finca_id_fkey (lote_id, nombre, cultivos:cultivo!cultivo_lote_id_fkey (cultivo_id, nombre, arboles:arbol!arbol_cultivo_id_fkey (arbol_id, nombre, especie, frutos:fruto!fruto_arbol_id_fkey (fruto_id, especie, created_at, estado_cacao_id, estado_cacao!fruto_estado_cacao_id_fkey (estado_cacao_id, nombre)))))")
             
             # Aplicar filtro de finca si existe
             if finca_id:
