@@ -12,7 +12,7 @@ import ajustesIcon from "../utils/icons/ajustes.png"
 const ProfileScreen: React.FC = () => {
   const { stats, loading, error } = useProfileStats()
   const { authUser, signOut, refreshUser } = useAuth()
-  const { uploadAvatar, deleteAvatar, uploading } = useAvatar()
+  const { uploadAvatar, uploading } = useAvatar()
   const [currentView, setCurrentView] = useState<'profile' | 'settings'>('profile')
   const fileInputRef = useRef<HTMLInputElement>(null)
 

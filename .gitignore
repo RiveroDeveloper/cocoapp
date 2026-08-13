@@ -46,6 +46,11 @@ frontend-vite/node_modules/
 .env.local
 .env.*.local
 
+# opencode config local (contiene tokens)
+opencode.jsonc
+.opencode/
+
 # Logs
 *.log
 
+bash.exe.stackdump
