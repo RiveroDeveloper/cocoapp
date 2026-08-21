@@ -4,6 +4,8 @@ Web application for detecting and monitoring ripening and disease in cocoa crops
 
 The system allows cocoa farmers, researchers, and managers to record data in the field, view it on an interactive map, and receive alerts about the fruit's status in real-time.
 
+**Live Demo:** https://cocoa-frontend-ytxc.onrender.com/
+
 ## Project Description
 
 The application offers:
