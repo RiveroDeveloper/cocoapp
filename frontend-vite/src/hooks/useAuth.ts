@@ -9,13 +9,29 @@ export interface AuthUser {
   avatar?: string;
 }
 
+// When auth is disabled (demo mode), visitors are treated as a logged-in demo
+// user so every feature works without signing in. Set VITE_AUTH_DISABLED to
+// false (or remove it) to restore the normal login flow.
+const AUTH_DISABLED = (import.meta.env.VITE_AUTH_DISABLED ?? 'false') === 'true';
+
+const DEMO_USER: AuthUser = {
+  id: "demo-user",
+  email: "demo@cocoa.local",
+  name: "Demo User",
+};
+
 export function useAuth() {
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<User | null>(AUTH_DISABLED ? ({} as User) : null);
+  const [session, setSession] = useState<Session | null>(AUTH_DISABLED ? ({} as Session) : null);
   const [loading, setLoading] = useState(true);
-  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(AUTH_DISABLED ? DEMO_USER : null);
 
   useEffect(() => {
+    if (AUTH_DISABLED) {
+      setLoading(false);
+      return;
+    }
+
     // Verificar sesión actual
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);

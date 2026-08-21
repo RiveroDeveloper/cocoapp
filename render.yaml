@@ -37,6 +37,8 @@ services:
         sync: false
       - key: VITE_SUPABASE_ANON_KEY
         sync: false
+      - key: VITE_AUTH_DISABLED
+        value: "true"
       - key: VITE_API_URL
         fromService:
           name: cocoa-backend

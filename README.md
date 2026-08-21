@@ -6,6 +6,10 @@ The system allows cocoa farmers, researchers, and managers to record data in the
 
 **Live Demo:** https://cocoa-frontend-ytxc.onrender.com/
 
+> **Authentication is disabled on the live demo** so visitors can explore the
+> map, zones, and statistics without creating an account. To re-enable it, set
+> `VITE_AUTH_DISABLED=false` in the frontend build and redeploy.
+
 ## Project Description
 
 The application offers:
