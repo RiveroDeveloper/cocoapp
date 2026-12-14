@@ -135,6 +135,65 @@ const Map: React.FC<MapProps> = ({
           ))}
       </MapContainer>
 
+      {/* Cartel de carga de recursos del backend */}
+      {isLoadingResources && !dismissedLoadingBanner && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: "absolute",
+            top: "16px",
+            left: "50%",
+            transform: "translateX(-50%)",
+            zIndex: 1000,
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            padding: "10px 16px",
+            borderRadius: "12px",
+            backgroundColor: "var(--card-bg, #ffffff)",
+            color: "var(--text-primary, #1a1a1a)",
+            border: "1px solid var(--border-color, #e5e7eb)",
+            boxShadow: "var(--shadow-lg, 0 10px 15px -3px rgba(0,0,0,0.15))",
+            maxWidth: "calc(100% - 96px)",
+            fontSize: "13.5px",
+            lineHeight: 1.4,
+          }}
+        >
+          <span
+            style={{
+              width: "16px",
+              height: "16px",
+              borderRadius: "50%",
+              border: "2.5px solid var(--primary-green-light, #d1fae5)",
+              borderTopColor: "var(--primary-green, #10b981)",
+              animation: "logo-spin 0.9s linear infinite",
+              flexShrink: 0,
+            }}
+          />
+          <span>
+            <strong>Cargando recursos del mapa...</strong> El servidor puede tardar unos segundos en despertar, espera un momento para ver los lotes y árboles.
+          </span>
+          <button
+            type="button"
+            onClick={() => setDismissedLoadingBanner(true)}
+            aria-label="Cerrar aviso"
+            style={{
+              background: "transparent",
+              border: "none",
+              color: "var(--text-secondary, #6c757d)",
+              cursor: "pointer",
+              fontSize: "16px",
+              lineHeight: 1,
+              padding: "2px 4px",
+              marginLeft: "4px",
+            }}
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       {/* Campana */}
       <NotificationBell
         notifications={notifications}
