@@ -36,10 +36,13 @@ const Map: React.FC<MapProps> = ({
   focusArbolId,
 }) => {
   void geodata;
-  const { lotesData } = useLotes();
-  const { cultivosData } = useCultivos();
-  const { arbolesData } = useArboles();
+  const { lotesData, loading: lotesLoading } = useLotes();
+  const { cultivosData, loading: cultivosLoading } = useCultivos();
+  const { arbolesData, loading: arbolesLoading } = useArboles();
   const [selectedArbol, setSelectedArbol] = useState<string | null>(null);
+  const [dismissedLoadingBanner, setDismissedLoadingBanner] = useState(false);
+
+  const isLoadingResources = lotesLoading || cultivosLoading || arbolesLoading;
 
   const fincaUnoPosition: [number, number] = [6.82091, -73.631639];
   
