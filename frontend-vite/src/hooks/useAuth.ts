@@ -1,145 +1,140 @@
-import { useState, useEffect } from "react";
-import { supabase } from "../utils/SupabaseClient";
-import type { User, Session } from "@supabase/supabase-js";
+import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
+import { AUTH_DISABLED } from "../utils/api";
 
 export interface AuthUser {
   id: string;
   email: string;
-  name?: string;
+  name: string;
   avatar?: string;
 }
 
-// When auth is disabled (demo mode), visitors are treated as a logged-in demo
-// user so every feature works without signing in. Set VITE_AUTH_DISABLED to
-// false (or remove it) to restore the normal login flow.
-const AUTH_DISABLED = (import.meta.env.VITE_AUTH_DISABLED ?? 'false') === 'true';
-
-const DEMO_USER: AuthUser = {
-  id: "demo-user",
-  email: "demo@cocoa.local",
-  name: "Demo User",
-};
-
-export function useAuth() {
-  const [user, setUser] = useState<User | null>(AUTH_DISABLED ? ({} as User) : null);
-  const [session, setSession] = useState<Session | null>(AUTH_DISABLED ? ({} as Session) : null);
-  const [loading, setLoading] = useState(true);
-  const [authUser, setAuthUser] = useState<AuthUser | null>(AUTH_DISABLED ? DEMO_USER : null);
-
-  useEffect(() => {
-    if (AUTH_DISABLED) {
-      setLoading(false);
-      return;
-    }
-
-    // Verificar sesión actual
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
-      
-      if (session?.user) {
-        setAuthUser({
-          id: session.user.id,
-          email: session.user.email || "",
-          name: session.user.user_metadata?.name || session.user.email?.split("@")[0] || "Usuario",
-          avatar: session.user.user_metadata?.avatar_url,
-        });
-      }
-    });
-
-    // Escuchar cambios en la autenticación
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      
-      if (session?.user) {
-        setAuthUser({
-          id: session.user.id,
-          email: session.user.email || "",
-          name: session.user.user_metadata?.name || session.user.email?.split("@")[0] || "Usuario",
-          avatar: session.user.user_metadata?.avatar_url,
-        });
-      } else {
-        setAuthUser(null);
-      }
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  const signIn = async (email: string, password: string) => {
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-      
-      if (error) throw error;
-      return { data, error: null };
-    } catch (error: any) {
-      return { data: null, error };
-    }
-  };
-
-  const signUp = async (email: string, password: string, name?: string) => {
-    try {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            name: name || email.split("@")[0],
-          },
-        },
-      });
-      
-      if (error) throw error;
-      return { data, error: null };
-    } catch (error: any) {
-      return { data: null, error };
-    }
-  };
-
-  const signOut = async () => {
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
-      return { error: null };
-    } catch (error: any) {
-      return { error };
-    }
-  };
-
-  const refreshUser = async () => {
-    try {
-      const { data: { user: updatedUser } } = await supabase.auth.getUser();
-      if (updatedUser) {
-        setUser(updatedUser);
-        setAuthUser({
-          id: updatedUser.id,
-          email: updatedUser.email || "",
-          name: updatedUser.user_metadata?.name || updatedUser.email?.split("@")[0] || "Usuario",
-          avatar: updatedUser.user_metadata?.avatar_url,
-        });
-      }
-    } catch (error) {
-      console.error("Error refreshing user:", error);
-    }
-  };
-
-  return {
-    user,
-    session,
-    authUser,
-    loading,
-    signIn,
-    signUp,
-    signOut,
-    refreshUser,
-    isAuthenticated: !!user,
-  };
+interface AuthContexto {
+  authUser: AuthUser | null;
+  loading: boolean;
+  isAuthenticated: boolean;
+  /** Demo pública: se entra sin cuenta y nada se escribe en el servidor. */
+  demo: boolean;
+  /** Devuelven null si todo salió bien, o el mensaje de error para mostrar. */
+  signIn: (email: string, password: string) => Promise<string | null>;
+  signUp: (email: string, password: string, name: string) => Promise<string | null>;
+  signOut: () => Promise<string | null>;
+  refreshUser: () => Promise<void>;
 }
 
+const DEMO_USER: AuthUser = { id: "demo-user", email: "", name: "Visitante" };
+
+export const cargarSupabase = async (): Promise<SupabaseClient> =>
+  (await import("../utils/SupabaseClient")).getSupabase();
+
+const aUsuario = (u: User): AuthUser => {
+  const meta = u.user_metadata as { name?: string; avatar_url?: string | null };
+  return {
+    id: u.id,
+    email: u.email ?? "",
+    name: meta.name || u.email?.split("@")[0] || "Usuario",
+    avatar: meta.avatar_url ?? undefined,
+  };
+};
+
+export function mensajeError(err: unknown): string {
+  const { code = "", message = "" } = (err ?? {}) as { code?: string; message?: string };
+  if (code === "invalid_credentials" || /invalid login credentials/i.test(message))
+    return "El correo o la contraseña no coinciden.";
+  if (code === "email_not_confirmed" || /not confirmed/i.test(message))
+    return "Confirma tu correo con el enlace que te enviamos antes de entrar.";
+  if (code === "user_already_exists" || /already registered/i.test(message))
+    return "Ya existe una cuenta con ese correo.";
+  if (/rate_limit/.test(code) || /rate limit/i.test(message))
+    return "Demasiados intentos seguidos. Espera unos minutos.";
+  if (/password/i.test(code + message)) return "La contraseña no cumple los requisitos. Usa al menos 6 caracteres.";
+  if (/fetch|network/i.test(message)) return "No hay conexión con el servidor. Inténtalo de nuevo.";
+  if (/VITE_/.test(message)) return "El inicio de sesión no está configurado en este servidor.";
+  return "Algo falló. Inténtalo de nuevo en un momento.";
+}
+
+const Contexto = createContext<AuthContexto | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [authUser, setAuthUser] = useState<AuthUser | null>(AUTH_DISABLED ? DEMO_USER : null);
+  const [loading, setLoading] = useState(!AUTH_DISABLED);
+
+  useEffect(() => {
+    if (AUTH_DISABLED) return;
+    let vivo = true;
+    let cancelar = () => {};
+    cargarSupabase()
+      .then((supabase) => {
+        if (!vivo) return;
+        // Emite la sesión guardada al suscribirse y luego cada cambio.
+        const { data } = supabase.auth.onAuthStateChange((_evento, sesion) => {
+          setAuthUser(sesion?.user ? aUsuario(sesion.user) : null);
+          setLoading(false);
+        });
+        cancelar = () => data.subscription.unsubscribe();
+      })
+      .catch(() => {
+        // Sin configuración se muestra el acceso; el error aparece al intentar entrar.
+        if (vivo) setLoading(false);
+      });
+    return () => {
+      vivo = false;
+      cancelar();
+    };
+  }, []);
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    try {
+      const { error } = await (await cargarSupabase()).auth.signInWithPassword({ email, password });
+      return error ? mensajeError(error) : null;
+    } catch (err) {
+      return mensajeError(err);
+    }
+  }, []);
+
+  const signUp = useCallback(async (email: string, password: string, name: string) => {
+    try {
+      const { error } = await (await cargarSupabase()).auth.signUp({ email, password, options: { data: { name } } });
+      return error ? mensajeError(error) : null;
+    } catch (err) {
+      return mensajeError(err);
+    }
+  }, []);
+
+  const signOut = useCallback(async () => {
+    try {
+      const { error } = await (await cargarSupabase()).auth.signOut();
+      return error ? mensajeError(error) : null;
+    } catch (err) {
+      return mensajeError(err);
+    }
+  }, []);
+
+  const refreshUser = useCallback(async () => {
+    const { data } = await (await cargarSupabase()).auth.getUser();
+    if (data.user) setAuthUser(aUsuario(data.user));
+  }, []);
+
+  const valor = useMemo(
+    () => ({
+      authUser,
+      loading,
+      isAuthenticated: authUser !== null,
+      demo: AUTH_DISABLED,
+      signIn,
+      signUp,
+      signOut,
+      refreshUser,
+    }),
+    [authUser, loading, signIn, signUp, signOut, refreshUser]
+  );
+
+  return createElement(Contexto.Provider, { value: valor }, children);
+}
+
+export function useAuth() {
+  const valor = useContext(Contexto);
+  if (!valor) throw new Error("useAuth necesita estar dentro de AuthProvider");
+  return valor;
+}

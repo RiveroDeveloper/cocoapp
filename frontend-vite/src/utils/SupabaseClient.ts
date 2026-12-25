@@ -1,16 +1,15 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+let cliente: SupabaseClient | null = null;
 
-console.log("SUPABASE_URL:", supabaseUrl);
-console.log("SUPABASE_KEY:", supabaseAnonKey?.substring(0, 10) + "...");
-
-if (!supabaseUrl) {
-  throw new Error("❌ VITE_SUPABASE_URL no está definido");
+/** Se crea al primer uso: la demo sin cuenta no lo necesita ni lo descarga. */
+export function getSupabase(): SupabaseClient {
+  if (cliente) return cliente;
+  const url = import.meta.env.VITE_SUPABASE_URL;
+  const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+  if (!url || !anonKey) {
+    throw new Error("Faltan VITE_SUPABASE_URL o VITE_SUPABASE_ANON_KEY en el .env");
+  }
+  cliente = createClient(url, anonKey);
+  return cliente;
 }
-if (!supabaseAnonKey) {
-  throw new Error("❌ VITE_SUPABASE_ANON_KEY no está definido");
-}
-
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);

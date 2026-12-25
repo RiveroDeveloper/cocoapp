@@ -1,148 +1,53 @@
 import { useState } from "react";
-import { supabase } from "../utils/SupabaseClient";
 import { toast } from "sonner";
+import { cargarSupabase } from "./useAuth";
+
+const TIPOS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+const MAX_BYTES = 5 * 1024 * 1024;
 
 export function useAvatar() {
   const [uploading, setUploading] = useState(false);
 
-  const uploadAvatar = async (userId: string, file: File): Promise<string | null> => {
-    try {
-      setUploading(true);
-
-      // Validar tipo de archivo
-      const validTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-      if (!validTypes.includes(file.type)) {
-        toast.error("Solo se permiten imágenes (JPEG, PNG, WEBP)");
-        return null;
-      }
-
-      // Validar tamaño (max 5MB)
-      const maxSize = 5 * 1024 * 1024; // 5MB
-      if (file.size > maxSize) {
-        toast.error("La imagen no debe superar los 5MB");
-        return null;
-      }
-
-      // Nombre único para el archivo: userId-timestamp.ext
-      const fileExt = file.name.split(".").pop();
-      const fileName = `${userId}-${Date.now()}.${fileExt}`;
-      const filePath = `avatars/${fileName}`;
-
-      // Verificar si ya existe un avatar anterior y eliminarlo
-      const { data: existingFiles } = await supabase.storage
-        .from("Cocoa-bucket")
-        .list("avatars", {
-          search: userId,
-        });
-
-      // Eliminar archivos anteriores del mismo usuario
-      if (existingFiles && existingFiles.length > 0) {
-        const filesToDelete = existingFiles
-          .filter((f) => f.name.startsWith(userId))
-          .map((f) => `avatars/${f.name}`);
-        
-        if (filesToDelete.length > 0) {
-          await supabase.storage.from("Cocoa-bucket").remove(filesToDelete);
-        }
-      }
-
-      // Subir archivo a Supabase Storage (usar upsert para permitir reemplazo)
-      const { data: uploadData, error: uploadError } = await supabase.storage
-        .from("Cocoa-bucket")
-        .upload(filePath, file, {
-          cacheControl: "3600",
-          upsert: true,
-        });
-
-      if (uploadError) {
-        console.error("Upload error details:", {
-          message: uploadError.message,
-          error: uploadError,
-          filePath,
-          userId,
-        });
-        throw uploadError;
-      }
-
-      console.log("Upload successful:", uploadData);
-
-      // Obtener URL pública de la imagen
-      const { data } = supabase.storage
-        .from("Cocoa-bucket")
-        .getPublicUrl(filePath);
-
-      const publicUrl = data.publicUrl;
-
-      // Actualizar metadata del usuario con la URL del avatar
-      const { error: updateError } = await supabase.auth.updateUser({
-        data: {
-          avatar_url: publicUrl,
-        },
-      });
-
-      if (updateError) {
-        throw updateError;
-      }
-
-      toast.success("Imagen de perfil actualizada exitosamente");
-      return publicUrl;
-    } catch (error: any) {
-      console.error("Error uploading avatar:", error);
-      toast.error(error.message || "Error al subir la imagen");
-      return null;
-    } finally {
-      setUploading(false);
+  /** Devuelve true si la foto quedó guardada. */
+  const uploadAvatar = async (userId: string, file: File): Promise<boolean> => {
+    const extension = TIPOS[file.type];
+    if (!extension) {
+      toast.error("Elige una imagen JPG, PNG o WEBP.");
+      return false;
     }
-  };
+    if (file.size > MAX_BYTES) {
+      toast.error("La imagen pesa más de 5 MB.");
+      return false;
+    }
 
-  const deleteAvatar = async (_userId: string, currentAvatarUrl: string): Promise<boolean> => {
+    setUploading(true);
     try {
-      setUploading(true);
+      const supabase = await cargarSupabase();
+      const bucket = supabase.storage.from("Cocoa-bucket");
+      const { data: anteriores } = await bucket.list("avatars", { search: userId });
 
-      // Extraer el path del archivo de la URL
-      const urlParts = currentAvatarUrl.split("/avatars/");
-      if (urlParts.length < 2) {
-        throw new Error("URL de avatar inválida");
-      }
+      const ruta = `avatars/${userId}-${Date.now()}.${extension}`;
+      const subida = await bucket.upload(ruta, file, { cacheControl: "3600", upsert: true });
+      if (subida.error) throw subida.error;
 
-      const fileName = urlParts[1].split("?")[0]; // Remover query params si existen
-      const filePath = `avatars/${fileName}`;
-
-      // Eliminar archivo de Storage
-      const { error: deleteError } = await supabase.storage
-        .from("Cocoa-bucket")
-        .remove([filePath]);
-
-      if (deleteError) {
-        throw deleteError;
-      }
-
-      // Actualizar metadata del usuario para remover avatar_url
-      const { error: updateError } = await supabase.auth.updateUser({
-        data: {
-          avatar_url: null,
-        },
+      const { error } = await supabase.auth.updateUser({
+        data: { avatar_url: bucket.getPublicUrl(ruta).data.publicUrl },
       });
+      if (error) throw error;
 
-      if (updateError) {
-        throw updateError;
-      }
+      // La foto anterior se borra al final: si algo falla antes, el usuario no se queda sin foto.
+      const viejas = (anteriores ?? []).filter((f) => f.name.startsWith(userId)).map((f) => `avatars/${f.name}`);
+      if (viejas.length) await bucket.remove(viejas);
 
-      toast.success("Imagen de perfil eliminada");
+      toast.success("Foto actualizada.");
       return true;
-    } catch (error: any) {
-      console.error("Error deleting avatar:", error);
-      toast.error(error.message || "Error al eliminar la imagen");
+    } catch {
+      toast.error("No se pudo guardar la foto. Inténtalo de nuevo.");
       return false;
     } finally {
       setUploading(false);
     }
   };
 
-  return {
-    uploadAvatar,
-    deleteAvatar,
-    uploading,
-  };
+  return { uploadAvatar, uploading };
 }
-
