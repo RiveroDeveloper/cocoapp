@@ -1,239 +1,141 @@
-import { useState, useEffect } from "react";
-import "./styles/App.css"
-import "./styles/modern-ui.css"
-import "./styles/leaflet-dark.css"
-import "./styles/sonner-toast.css"
-import "./styles/dropdown-fix.css"
-import Map from "./components/Map";
+import { useCallback, useState } from "react";
+import { Toaster } from "sonner";
 import BottomNavigation from "./components/BottomNavigation";
-import ZonesScreen from "./screen/ZonesScreen";
-import ProfileScreen from "./screen/ProfileScreen";
-import LoginScreen from "./screen/LoginScreen";
-import RegisterScreen from "./screen/RegisterScreen";
-import { Toaster, toast } from "sonner";
-import { useNotifications } from "./hooks/useNotifications";
-import { setNotificationCallback } from "./utils/notifications";
-import { useGeoData } from "./hooks/useGeoData";
-import { useSettings } from "./hooks/useSettings";
+import EstadoCarga from "./components/EstadoCarga";
+import FiltroEstados from "./components/FiltroEstados";
+import FincaMap, { type Seleccion } from "./components/Map";
+import NotificationBell from "./components/NotificationBell";
 import { useAuth } from "./hooks/useAuth";
-import type { NotificationType } from "./hooks/useNotifications";
-import type { TabId } from "./config/tabs";
+import { useGeoData } from "./hooks/useGeoData";
+import { useNotifications } from "./hooks/useNotifications";
+import { irA, useRuta } from "./hooks/useRuta";
+import { useSettings } from "./hooks/useSettings";
+import LoginScreen from "./screen/LoginScreen";
+import ProfileScreen from "./screen/ProfileScreen";
+import RegisterScreen from "./screen/RegisterScreen";
 import StatsScreen from "./screen/StatsScreen";
-import "leaflet/dist/leaflet.css";
+import ZonesScreen from "./screen/ZonesScreen";
+import type { Estado } from "./types/domain";
+import { USA_MUESTRA } from "./utils/api";
+import { esMovil } from "./utils/mapView";
+import type { Aviso } from "./utils/notifications";
 
 function App() {
-  const [activeTab, setActiveTab] = useState<TabId>("map");
-  const [focusArbolId, setFocusArbolId] = useState<string | null>(null);
-  const [authView, setAuthView] = useState<"login" | "register">("login");
   const { isAuthenticated, loading: authLoading } = useAuth();
-  
-  // Hook de configuraciones para aplicar tema
-  const { settings, loading: settingsLoading } = useSettings();
+  const { settings } = useSettings();
+  const { tab, vista } = useRuta();
+  const [authView, setAuthView] = useState<"login" | "register">("login");
+  const [filtro, setFiltro] = useState<Estado | null>(null);
+  const [loteActivo, setLoteActivo] = useState<string | null>(null);
+  const [seleccion, setSeleccion] = useState<Seleccion | null>(null);
 
-  const {
-    notifications,
-    unreadCount,
-    addNotification,
-    addLocalNotification,
-    markAsRead,
-    markAllAsRead,
-    deleteNotification,
-  } = useNotifications();
+  const minutos = settings.autoRefresh ? settings.refreshMinutes : null;
+  const geo = useGeoData(isAuthenticated, minutos);
+  const { finca } = geo;
+  const avisos = useNotifications(finca, geo.listo, isAuthenticated && settings.notifications, minutos);
 
-  useEffect(() => {
-    setNotificationCallback(settings.notifications ? addNotification : () => {});
-  }, [addNotification, settings.notifications]);
+  const elegir = useCallback(
+    (arbolId: string | null, modo: Seleccion["modo"]) =>
+      setSeleccion((s) => (arbolId ? { arbolId, modo, vez: (s?.vez ?? 0) + 1 } : null)),
+    []
+  );
+  const tocarArbol = useCallback(
+    (id: string | null) => {
+      if (id && esMovil()) irA("map");
+      elegir(id, "tocar");
+    },
+    [elegir]
+  );
 
-  // Resetear focusArbolId después de 2 segundos para permitir nuevos zooms
-  useEffect(() => {
-    if (focusArbolId) {
-      const timer = setTimeout(() => {
-        setFocusArbolId(null);
-      }, 2000);
-      return () => clearTimeout(timer);
-    }
-  }, [focusArbolId]);
+  // En móvil el panel taparía el árbol: se cierra para dejar ver el mapa.
+  const irAlArbol = useCallback(
+    (id: string) => {
+      if (esMovil()) irA("map");
+      elegir(id, "volar");
+    },
+    [elegir]
+  );
 
-  // Re-ejecutar useGeoData cuando cambien las configuraciones
-  useEffect(() => {
-    if (!settingsLoading) {
-      // Las configuraciones se han cargado
-    }
-  }, [settingsLoading, settings.notifications]);
+  const verLote = useCallback((id: string | null) => {
+    setSeleccion(null);
+    setLoteActivo(id);
+  }, []);
+  const abrirLote = useCallback(
+    (id: string) => {
+      verLote(id);
+      irA("zones");
+    },
+    [verLote]
+  );
 
-  const { geodata } = useGeoData((analysis) => {
-    // No procesar notificaciones si las configuraciones aún se están cargando
-    if (settingsLoading) {
-      return;
-    }
-    
-    // Procesar notificaciones del backend solo si están habilitadas
-    if (analysis?.notifications && settings.notifications) {
-      analysis.notifications.forEach((notif: any) => {
-        createNotificationWithToast(
-          notif.type,
-          notif.title,
-          notif.message,
-          {
-            duration: notif.duration || 6000,
-            action: notif.action ? {
-              label: notif.action.label,
-              onClick: () => setActiveTab(notif.action.tab),
-            } : undefined,
-          }
-        );
-      });
-    }
-  }, !settingsLoading); // Solo fetch cuando las configuraciones estén cargadas
-
-  const createNotificationWithToast = (
-    type: NotificationType,
-    title: string,
-    message: string,
-    toastOptions: any = {}
-  ) => {
-    // Solo crear notificaciones si están habilitadas
-    if (!settings.notifications) {
-      return null;
-    }
-
-    // Validar que los campos no sean undefined, null o NaN
-    const validTitle = title || "Notificación";
-    const validMessage = message || "Sin mensaje disponible";
-    const validType = type || "info";
-    
-    // Agregar notificación local
-    addLocalNotification({ type: validType, title: validTitle, message: validMessage });
-    
-    // Mostrar toast
-    const toastFn = toast[validType];
-    return toastFn(validMessage, toastOptions);
-  };
-
-  // Mostrar login/registro si no hay sesión
-  if (authLoading) {
-    return (
-      <div 
-        style={{ 
-          display: "flex", 
-          alignItems: "center", 
-          justifyContent: "center", 
-          height: "100vh",
-          backgroundColor: "var(--bg-secondary)",
-        }}
-      >
-        <p style={{ color: "var(--text-secondary)", fontSize: "16px" }}>Cargando...</p>
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <div 
-        style={{ 
-          height: "100vh",
-          backgroundColor: "var(--bg-secondary)",
-        }}
-      >
-        <Toaster 
-          position="top-center" 
-          richColors 
-          closeButton 
-          expand 
-          theme={settings.theme}
-          toastOptions={{
-            style: {
-              background: 'var(--card-bg)',
-              border: '1px solid var(--border-color)',
-              color: 'var(--text-primary)',
-            },
-          }}
-        />
-        {authView === "login" ? (
-          <LoginScreen onSwitchToRegister={() => setAuthView("register")} />
-        ) : (
-          <RegisterScreen onSwitchToLogin={() => setAuthView("login")} />
-        )}
-      </div>
-    );
-  }
-
-  const renderContent = () => {
-    switch (activeTab) {
-      case "map":
-        return (
-          <Map
-            geodata={geodata}
-            notifications={notifications}
-            unreadCount={unreadCount}
-            onMarkAsRead={markAsRead}
-            onMarkAllAsRead={markAllAsRead}
-            onDelete={deleteNotification}
-            focusArbolId={focusArbolId}
-          />
-        );
-      case "zones":
-        return <ZonesScreen onNavigateToMap={(arbolId: string) => {
-          setFocusArbolId(arbolId);
-          setActiveTab("map");
-        }} />;
-      case "stats":
-        return <StatsScreen geodata={geodata} />;
-      case "profile":
-        return <ProfileScreen />;
-      default:
-        return (
-          <Map
-            geodata={geodata}
-            notifications={notifications}
-            unreadCount={unreadCount}
-            onMarkAsRead={markAsRead}
-            onMarkAllAsRead={markAllAsRead}
-            onDelete={deleteNotification}
-          />
-        );
-    }
+  const abrirAviso = (a: Aviso) => {
+    if (a.arbolId) irAlArbol(a.arbolId);
+    else if (a.loteId) abrirLote(a.loteId);
   };
 
   return (
-    <div 
-      className="app" 
-      style={{ 
-        display: "flex", 
-        flexDirection: "column", 
-        height: "100vh",
-        backgroundColor: "var(--bg-primary)",
-        color: "var(--text-primary)",
-        transition: "all 0.3s ease"
-      }}
-    >
-      <Toaster 
-        position="top-center" 
-        richColors 
-        closeButton 
-        expand 
-        theme={settings.theme}
-        toastOptions={{
-          style: {
-            background: 'var(--card-bg)',
-            border: '1px solid var(--border-color)',
-            color: 'var(--text-primary)',
-          },
-        }}
-      />
-
-      {/* Contenido principal ocupa todo el alto disponible */}
-      <main style={{ 
-        flex: 1, 
-        overflow: "auto", 
-        paddingBottom: "60px",
-        backgroundColor: "var(--bg-primary)"
-      }}>
-        {renderContent()}
+    <div className="app">
+      {isAuthenticated ? (
+        <>
+          <header className="barra">
+            <p className="marca vidrio">
+              <strong>CocoaApp</strong>
+              {finca.nombre && <span className="marca__finca">{finca.nombre}</span>}
+              {USA_MUESTRA && <span className="marca__muestra">Datos de muestra</span>}
+            </p>
+            <FiltroEstados conteo={finca.conteo} listo={geo.listo} filtro={filtro} onChange={setFiltro} />
+            <NotificationBell
+              avisos={avisos}
+              listo={geo.listo}
+              desactivados={!settings.notifications}
+              onAbrir={abrirAviso}
+            />
+          </header>
+          {tab === "zones" && (
+            <ZonesScreen
+              geo={geo}
+              loteActivo={loteActivo}
+              arbolActivo={seleccion?.arbolId ?? null}
+              onLote={verLote}
+              onArbol={irAlArbol}
+            />
+          )}
+          {tab === "stats" && (
+            <StatsScreen geo={geo} loteActivo={loteActivo} onLote={verLote} onArbol={irAlArbol} />
+          )}
+          {tab === "profile" && <ProfileScreen geo={geo} vista={vista} />}
+          <EstadoCarga
+            geo={geo}
+            onReintentar={() => {
+              void geo.recargar();
+              if (settings.notifications) void avisos.recargar();
+            }}
+          />
+          <BottomNavigation activeTab={tab} />
+        </>
+      ) : (
+        !authLoading &&
+        (authView === "login" ? (
+          <LoginScreen onSwitchToRegister={() => setAuthView("register")} />
+        ) : (
+          <RegisterScreen onSwitchToLogin={() => setAuthView("login")} />
+        ))
+      )}
+      <main aria-label="Mapa de la finca">
+        <FincaMap
+          finca={finca}
+          cultivos={geo.cultivos}
+          completo={geo.completo}
+          bloqueado={!isAuthenticated}
+          tab={tab}
+          filtro={filtro}
+          loteActivo={tab === "zones" || tab === "stats" ? loteActivo : null}
+          seleccion={tab !== "map" && esMovil() ? null : seleccion}
+          onSelectArbol={tocarArbol}
+          onSelectLote={abrirLote}
+        />
       </main>
-
-      {/* Barra inferior fija */}
-        <BottomNavigation activeTab={activeTab} onTabChange={setActiveTab} />
+      <Toaster position="top-center" theme={settings.theme} closeButton offset={76} mobileOffset={{ top: 128 }} />
     </div>
   );
 }
