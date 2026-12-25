@@ -1,164 +1,94 @@
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
+import type { FincaVista } from "../types/domain";
+import { pedir } from "../utils/api";
+import { avisosDeFinca, type Aviso } from "../utils/notifications";
+import { useAuth } from "./useAuth";
+import { useRecurso } from "./useRecurso";
 
-export type NotificationType = "error" | "warning" | "info" | "success";
+const CLAVE = "cocoaApp_avisos";
 
-export interface Notification {
-  id: string;
-  type: NotificationType;
-  title: string;
-  message: string;
-  timestamp: string;
-  read: boolean;
+interface Memoria {
+  leidos: string[];
+  borrados: string[];
 }
 
-export const useNotifications = () => {
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+function leerMemoria(): Memoria {
+  try {
+    const m = JSON.parse(localStorage.getItem(CLAVE) ?? "{}") as Partial<Memoria>;
+    return {
+      leidos: Array.isArray(m.leidos) ? m.leidos : [],
+      borrados: Array.isArray(m.borrados) ? m.borrados : [],
+    };
+  } catch {
+    return { leidos: [], borrados: [] };
+  }
+}
+
+export function useNotifications(finca: FincaVista, listo: boolean, activo: boolean, minutosEntreCargas: number | null) {
+  const { demo } = useAuth();
+  const { data: remotas, recargar } = useRecurso<Aviso[]>("/notifications/", activo, minutosEntreCargas);
+  const [memoria, setMemoria] = useState(leerMemoria);
 
   useEffect(() => {
-    const fetchNotifications = async () => {
-      try {
-        setLoading(true);
-        console.log("🔔 Fetching notifications from:", `${import.meta.env.VITE_API_URL}/notifications/`);
-        const res = await fetch(`${import.meta.env.VITE_API_URL}/notifications/`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        console.log("🔔 Notifications received:", data);
-        console.log("🔔 Unread count from backend:", data.filter((n: any) => !n.read).length);
-        setNotifications((prev) => {
-          // Mantener notificaciones locales y agregar las del backend
-          const localNotifications = prev.filter(n => n.id.startsWith("local_"));
-          const backendNotifications = data || [];
-          const combined = [...localNotifications, ...backendNotifications];
-          console.log("🔔 Combined notifications (local + backend):", combined);
-          return combined;
-        });
-      } catch (err: any) {
-        console.error("🔔 Error fetching notifications:", err);
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchNotifications();
-  }, []);
-
-  const addNotification = async (
-    notification: Omit<Notification, "id" | "timestamp" | "read">
-  ) => {
-    const body = {
-      ...notification,
-      timestamp: new Date().toISOString(),
-      read: false,
-    };
-
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/notifications/`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-
-    const newNotif = await res.json();
-    setNotifications((prev) => [newNotif, ...prev]);
-    return newNotif;
-  };
-
-  const addLocalNotification = (
-    notification: Omit<Notification, "id" | "timestamp" | "read">
-  ) => {
-    const localNotif: Notification = {
-      ...notification,
-      id: `local_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      timestamp: new Date().toISOString(),
-      read: false,
-    };
-
-    console.log("🔔 Adding local notification:", localNotif);
-    setNotifications((prev) => {
-      const newNotifications = [localNotif, ...prev];
-      console.log("🔔 Updated notifications list:", newNotifications);
-      return newNotifications;
-    });
-    return localNotif;
-  };
-
-  const markAsRead = async (id: string) => {
-    console.log("🔔 Marking notification as read:", id);
-    
-    // Solo llamar al backend si no es una notificación local
-    if (!id.startsWith("local_")) {
-      try {
-        await fetch(`${import.meta.env.VITE_API_URL}/notifications/${id}/read/`, {
-          method: "PUT",
-        });
-      } catch (error) {
-        console.error("Error marking notification as read:", error);
-      }
-    }
-    
-    setNotifications((prev) => {
-      const updated = prev.map((n) => (n.id === id ? { ...n, read: true } : n));
-      console.log("🔔 Updated notifications after mark as read:", updated);
-      return updated;
-    });
-  };
-
-  const markAllAsRead = async () => {
     try {
-      // Marcar todas como leídas localmente
-      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-      
-      // Usar el endpoint optimizado para marcar todas como leídas
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/notifications/mark-all-read/`, {
-        method: "PUT",
-      });
-      
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      
-      console.log("🔔 All notifications marked as read");
-    } catch (err: any) {
-      console.error("🔔 Error marking all as read:", err);
-      // Revertir cambios locales si falla
-      setNotifications((prev) => prev.map((n) => ({ ...n, read: false })));
+      localStorage.setItem(CLAVE, JSON.stringify(memoria));
+    } catch {
+      // Sin almacenamiento, la memoria dura lo que dure la pestaña.
     }
-  };
+  }, [memoria]);
 
-  const deleteNotification = async (id: string) => {
-    console.log("🔔 Deleting notification:", id);
-    
-    // Solo llamar al backend si no es una notificación local
-    if (!id.startsWith("local_")) {
-      try {
-        await fetch(`${import.meta.env.VITE_API_URL}/notifications/${id}/`, {
-          method: "DELETE",
-        });
-      } catch (error) {
-        console.error("Error deleting notification:", error);
+  const calculados = useMemo(() => (activo ? avisosDeFinca(finca) : []), [activo, finca]);
+
+  const avisos = useMemo<Aviso[]>(() => {
+    if (!activo) return [];
+    const recientes = [...(remotas ?? [])].sort((a, b) => (b.timestamp ?? "").localeCompare(a.timestamp ?? ""));
+    return [...calculados.map((a) => ({ ...a, read: false })), ...recientes]
+      .filter((a) => !memoria.borrados.includes(a.id))
+      .map((a) => ({ ...a, read: a.read || memoria.leidos.includes(a.id) }));
+  }, [activo, calculados, remotas, memoria]);
+
+  // Avisa solo de frutos enfermos que aparecen después de la primera carga.
+  const conocidos = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!listo || !activo) return;
+    const enfermos = calculados.filter((a) => a.type === "error");
+    if (conocidos.current) {
+      for (const a of enfermos) {
+        if (!conocidos.current.has(a.id)) toast.error(a.title, { description: a.message });
       }
     }
-    
-    setNotifications((prev) => {
-      const filtered = prev.filter((n) => n.id !== id);
-      console.log("🔔 Updated notifications after delete:", filtered);
-      return filtered;
-    });
-  };
+    conocidos.current = new Set(enfermos.map((a) => a.id));
+  }, [activo, calculados, listo]);
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  // En la demo sin cuenta, leer o borrar un aviso solo cambia este navegador.
+  const esRemota = (id: string) => !demo && !!remotas?.some((r) => r.id === id);
+
+  const marcar = async (campo: keyof Memoria, ids: string[], enviar: () => Promise<unknown>) => {
+    setMemoria((m) => ({ ...m, [campo]: [...new Set([...m[campo], ...ids])] }));
+    const suyas = ids.filter(esRemota);
+    if (!suyas.length) return;
+    try {
+      await enviar();
+    } catch {
+      setMemoria((m) => ({ ...m, [campo]: m[campo].filter((id) => !suyas.includes(id)) }));
+      toast.error("No se pudo guardar el cambio. Inténtalo de nuevo.");
+    }
+  };
 
   return {
-    notifications,
-    loading,
-    error,
-    unreadCount,
-    addNotification,
-    addLocalNotification,
-    markAsRead,
-    markAllAsRead,
-    deleteNotification,
+    avisos,
+    recargar,
+    sinLeer: avisos.filter((a) => !a.read).length,
+    marcarLeido: (id: string) => marcar("leidos", [id], () => pedir(`/notifications/${id}/read/`, { method: "PUT" })),
+    marcarTodos: () =>
+      marcar(
+        "leidos",
+        avisos.filter((a) => !a.read).map((a) => a.id),
+        () => pedir("/notifications/mark-all-read/", { method: "PUT" })
+      ),
+    borrar: (id: string) => marcar("borrados", [id], () => pedir(`/notifications/${id}/`, { method: "DELETE" })),
   };
-};
+}
+
+export type Avisos = ReturnType<typeof useNotifications>;
