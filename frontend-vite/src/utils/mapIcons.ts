@@ -1,29 +1,34 @@
-
 import L from "leaflet";
+import type { Estado } from "../types/domain";
 
-// 🔹 Base pública de tu bucket en Supabase
-const supabaseBaseUrl =
-  "https://zlkdxzfxkhohlpswdmap.storage.supabase.co/storage/v1/object/public/Cocoa-bucket/icons/cocoa-icons";
-
-// 🔹 Icono fijo para árboles
-export const ArbolIcon = L.icon({
-  iconUrl: `${supabaseBaseUrl}/arbol-de-cacao.png`,
-  iconSize: [28, 28],
-  iconAnchor: [14, 28],
-});
-
-// 🔹 Mapear estado del fruto a ícono
-export const estadoToIconUrl: Record<string, string> = {
-  inmaduro: `${supabaseBaseUrl}/Caco-Inmaduro.png`,
-  transición: `${supabaseBaseUrl}/Cacao-en-Transicion.png`,
-  maduro: `${supabaseBaseUrl}/Cacao-maduro.png`,
-  enfermo: `${supabaseBaseUrl}/Cacao-Enfermo.png`,
+// Mazorca dibujada a partir de los íconos originales de la app. El color lo pone el CSS según el estado.
+export const MAZORCA = {
+  cuerpo: "M16 5c5 1 7.5 6.500 7.500 12S20 28.500 16 31c-4-2.500-7.500-8.500-7.500-14S11 6 16 5Z",
+  tallo: "M16 5V1.500",
+  surcos: "M13.500 8c-1.800 6-1.600 13 .7 19M18.500 8c1.800 6 1.600 13-.7 19",
 };
 
-// 🔹 Retorna ícono de fruto según estado
-export const getIconForEstado = (estado: string) =>
-  L.icon({
-    iconUrl: estadoToIconUrl[estado?.toLowerCase()] || estadoToIconUrl.inmaduro,
-    iconSize: [22, 22],
-    iconAnchor: [11, 11],
-  });
+export const claseMazorca = (estado: Estado | null) => `mazorca mazorca--${estado ?? "vacia"}`;
+
+const iconos = new Map<string, L.DivIcon>();
+
+export function iconoArbol(estado: Estado | null): L.DivIcon {
+  const clase = claseMazorca(estado);
+  let icono = iconos.get(clase);
+  if (!icono) {
+    icono = L.divIcon({
+      className: "arbol",
+      iconSize: [40, 40],
+      iconAnchor: [20, 20],
+      html: `<svg class="${clase}" viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(32 16 16)"><path class="mazorca__tallo" d="${MAZORCA.tallo}"/><path class="mazorca__cuerpo" d="${MAZORCA.cuerpo}"/><path class="mazorca__surcos" d="${MAZORCA.surcos}"/></g></svg>`,
+    });
+    iconos.set(clase, icono);
+  }
+  return icono;
+}
+
+export function iconoEtiqueta(nombre: string): L.DivIcon {
+  const span = document.createElement("span");
+  span.textContent = nombre;
+  return L.divIcon({ className: "etiqueta-lote", iconSize: [80, 20], iconAnchor: [40, 10], html: span });
+}

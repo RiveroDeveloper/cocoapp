@@ -1,66 +1,48 @@
-import { Marker, Popup } from "react-leaflet";
-import type { Point } from "geojson";
-import { ArbolIcon, getIconForEstado } from "../utils/mapIcons";
-
-interface FrutoMap {
-  fruto_id: string;
-  especie?: string;
-  estado_fruto?: string;
-}
-interface ArbolMap {
-  arbol_id: string;
-  nombre: string;
-  estado_arbol?: string;
-  ubicacion: Point | null; 
-  frutos: FrutoMap[];
-}
+import { memo, useEffect, useRef } from "react";
+import type { LeafletKeyboardEvent, Marker as LMarker } from "leaflet";
+import { Marker } from "react-leaflet";
+import type { ArbolVista } from "../types/domain";
+import { iconoArbol } from "../utils/mapIcons";
+import { resumenFrutos } from "../utils/estados";
 
 interface Props {
-  arbol: ArbolMap;
-  selected: string | null;
+  arbol: ArbolVista;
+  selected: boolean;
+  dimmed: boolean;
   onSelect: (id: string) => void;
-  getNombreEstado: (id?: string) => string; 
 }
 
-const ArbolMarker: React.FC<Props> = ({ arbol, selected, onSelect }) => {
-  const coords = arbol.ubicacion?.coordinates as [number, number] | undefined;
-  if (!coords) return null;
+const ArbolMarker = ({ arbol, selected, dimmed, onSelect }: Props) => {
+  const ref = useRef<LMarker>(null);
+  const etiqueta = `${arbol.nombre}, ${arbol.lote}. ${resumenFrutos(arbol) || "Sin frutos"}`;
 
+  // Clases en vez de un ícono nuevo: cambiar el ícono recrea el nodo y pierde el foco del teclado.
+  useEffect(() => {
+    const nodo = ref.current?.getElement();
+    if (!nodo) return;
+    nodo.classList.toggle("arbol--activo", selected);
+    nodo.classList.toggle("arbol--tenue", dimmed);
+    nodo.setAttribute("aria-label", etiqueta);
+  }, [selected, dimmed, etiqueta, arbol.estado]);
+
+  if (!arbol.posicion) return null;
   return (
     <Marker
-      key={arbol.arbol_id}
-      position={[coords[1], coords[0]]}
-      icon={ArbolIcon}
-      eventHandlers={{ click: () => onSelect(arbol.arbol_id) }}
-    >
-      {selected === arbol.arbol_id && (
-        <Popup>
-          <div>
-            <h4>{arbol.nombre}</h4>
-            <p><b>Estado árbol:</b> {arbol.estado_arbol ?? "Desconocido"}</p>
-            <h5>Frutos:</h5>
-            {arbol.frutos.length > 0 ? (
-            <ul>
-                {arbol.frutos.map((fr) => (
-                <li key={fr.fruto_id} className="flex items-center gap-2">
-                    <img
-                    src={getIconForEstado(fr.estado_fruto ?? "").options.iconUrl}
-                    alt={fr.estado_fruto}
-                    style={{ width: "22px", height: "22px" }}
-                    />
-                    <span>{fr.especie} - {fr.estado_fruto}</span>
-                </li>
-                ))}
-            </ul>
-            ) : (
-            <p>Sin frutos registrados</p>
-            )}
-
-          </div>
-        </Popup>
-      )}
-    </Marker>
+      ref={ref}
+      position={arbol.posicion}
+      icon={iconoArbol(arbol.estado)}
+      zIndexOffset={selected ? 1000 : 0}
+      eventHandlers={{
+        click: () => onSelect(arbol.id),
+        // Leaflet solo abre con Enter los popups enlazados al marcador, y este es compartido.
+        keydown: (e: LeafletKeyboardEvent) => {
+          if (e.originalEvent.key !== "Enter" && e.originalEvent.key !== " ") return;
+          e.originalEvent.preventDefault();
+          onSelect(arbol.id);
+        },
+      }}
+    />
   );
 };
 
-export default ArbolMarker;
+export default memo(ArbolMarker);
