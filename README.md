@@ -115,13 +115,24 @@ Edit `.env.local` with your Supabase project details:
 
 ```env
 VITE_SUPABASE_URL=https://your-project-id.supabase.co
-VITE_SUPABASE_SERVICE_ROLE_KEY=your_service_role_key_here
+VITE_SUPABASE_ANON_KEY=your_anon_key_here
+VITE_API_URL=http://localhost:8000
 ```
+
+> Never put the service role key in the frontend `.env`: it bypasses every
+> database rule and belongs only in the backend.
 
 #### Start the frontend development server
 
 ```bash
 npm run dev
+```
+
+To work on the interface without the backend or Supabase, run it with the sample
+data in `src/data/muestra.json` (development only, never included in the build):
+
+```bash
+npm run dev:muestra
 ```
 
 ## API Endpoints
