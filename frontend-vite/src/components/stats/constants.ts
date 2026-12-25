@@ -1,7 +1,10 @@
-export const COLORS: Record<string, string> = {
-  Enfermo: "#e74c3c",
-  Maduro: "#27ae60",
-  Inmaduro: "#3498db",
-  Transición: "#f1c40f",
-  Desconocido: "#7f8c8d",
-}
+import type { Estado } from "../../types/domain";
+
+/** Los tonos se definen en styles/index.css, con una versión para cada tema. */
+export const COLORS: Record<Estado, string> = {
+  inmaduro: "var(--inmaduro)",
+  transicion: "var(--transicion)",
+  maduro: "var(--maduro)",
+  enfermo: "var(--enfermo)",
+  desconocido: "var(--desconocido)",
+};
