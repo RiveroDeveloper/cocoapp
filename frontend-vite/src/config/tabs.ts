@@ -1,13 +1,10 @@
-import hogarIcon from "../utils/icons/hogar.png";
-import ubicacionIcon from "../utils/icons/ubicacion.png";
-import contactoIcon from "../utils/icons/contacto.png";
-import usuarioIcon from "../utils/icons/usuario.png";
+import { ChartNoAxesColumn, Map as MapIcon, Trees, User } from "lucide-react";
 
 export const tabs = [
-  { id: "map", icon: hogarIcon, label: "Inicio" },
-  { id: "zones", icon: ubicacionIcon, label: "Zonas" },
-  { id: "stats", icon: contactoIcon, label: "Estadísticas" },
-  { id: "profile", icon: usuarioIcon, label: "Perfil" },
+  { id: "map", ruta: "", icon: MapIcon, label: "Mapa" },
+  { id: "zones", ruta: "zonas", icon: Trees, label: "Zonas" },
+  { id: "stats", ruta: "estadisticas", icon: ChartNoAxesColumn, label: "Estadísticas" },
+  { id: "profile", ruta: "perfil", icon: User, label: "Perfil" },
 ] as const;
 
-export type TabId = typeof tabs[number]["id"];
+export type TabId = (typeof tabs)[number]["id"];
