@@ -1,36 +1,49 @@
-import { useEffect, useState } from "react";
+import { useCallback, useMemo } from "react";
+import { construirFinca } from "../utils/modelo";
+import { useArboles } from "./useArboles";
+import { useCultivos } from "./useCultivos";
+import { useLotes } from "./useLotes";
 
-export function useGeoData(onReady?: (analysis: any) => void, shouldFetch = true) {
-  const [geodata, setGeoData] = useState<any>({
-    type: "FeatureCollection",
-    features: [],
-  });
-  const [stats, setStats] = useState<any>(null);
+/**
+ * Única fuente de datos de la app: el mapa, las zonas, las estadísticas y los
+ * avisos salen de aquí, así que sus cifras siempre coinciden.
+ */
+export function useGeoData(activo: boolean, minutosEntreCargas: number | null) {
+  // Solo se recargan los árboles y sus frutos: los límites del terreno no cambian de un minuto a otro.
+  const arboles = useArboles(activo, minutosEntreCargas);
+  const cultivos = useCultivos(activo);
+  const lotes = useLotes(activo);
 
-  useEffect(() => {
-    if (!shouldFetch) return;
+  const { recargar: recargarArboles } = arboles;
+  const { recargar: recargarCultivos } = cultivos;
+  const { recargar: recargarLotes } = lotes;
+  const recargar = useCallback(
+    () => Promise.all([recargarArboles(), recargarCultivos(), recargarLotes()]),
+    [recargarArboles, recargarCultivos, recargarLotes]
+  );
 
-    const fetchZoneAnalysis = async () => {
-      try {
-        const res = await fetch(`${import.meta.env.VITE_API_URL}/zone-analysis/`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        
-        const data = await res.json();
-        
-        setGeoData(data.geojson);
-        setStats(data.stats);
+  const finca = useMemo(
+    () => construirFinca(arboles.data?.arboles ?? [], cultivos.data, lotes.data),
+    [arboles.data, cultivos.data, lotes.data]
+  );
 
-        if (onReady) {
-          console.log("🔔 Ejecutando onReady");
-          onReady(data);
-        }
-      } catch (err) {
-        console.error("Error al cargar análisis de zonas:", err);
-      }
-    };
+  const fallas = [
+    arboles.error && "los árboles",
+    cultivos.error && "los cultivos",
+    lotes.error && "los lotes",
+  ].filter((f): f is string => !!f);
 
-    fetchZoneAnalysis();
-  }, [shouldFetch]); // Depende de shouldFetch
-
-  return { geodata, stats };
+  return {
+    finca,
+    cultivos: cultivos.data,
+    cargando: arboles.loading || cultivos.loading || lotes.loading,
+    /** Hay árboles en memoria, aunque la última recarga haya fallado. */
+    listo: arboles.data !== null,
+    completo: arboles.data !== null && cultivos.data !== null && lotes.data !== null,
+    fallas,
+    error: arboles.error ?? cultivos.error ?? lotes.error,
+    recargar,
+  };
 }
+
+export type GeoData = ReturnType<typeof useGeoData>;
