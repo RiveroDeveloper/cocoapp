@@ -1,36 +1,46 @@
-export interface EstadoCacao {
-  nombre: string
+import type { Feature, Geometry } from "geojson";
+
+export type Estado = "inmaduro" | "transicion" | "maduro" | "enfermo" | "desconocido";
+
+export type Conteo = Record<Estado, number>;
+
+export interface FrutoVista {
+  id: string;
+  especie: string;
+  estado: Estado;
 }
 
-export interface Fruto {
-  fruto_id: string
-  especie?: string
-  created_at?: string
-  estado_cacao?: EstadoCacao
+export interface ArbolVista {
+  id: string;
+  /** "Árbol 15" */
+  nombre: string;
+  /** "Cultivo C15" */
+  cultivo: string;
+  loteId: string | null;
+  lote: string;
+  /** [latitud, longitud] */
+  posicion: [number, number] | null;
+  frutos: FrutoVista[];
+  conteo: Conteo;
+  /** Estado que da color a la mazorca del mapa. null si no tiene frutos. */
+  estado: Estado | null;
 }
 
-export interface Arbol {
-  arbol_id: string
-  nombre: string
-  especie?: string
-  fruto: Fruto[]
+export interface LoteVista {
+  id: string;
+  nombre: string;
+  finca: string;
+  administrativo: boolean;
+  feature: Feature<Geometry> | null;
+  arboles: ArbolVista[];
+  conteo: Conteo;
+  total: number;
 }
 
-export interface Cultivo {
-  cultivo_id: string
-  nombre: string
-  arbol: Arbol[]
-}
-
-export interface Lote {
-  lote_id: string
-  nombre: string
-  cultivo: Cultivo[]
-}
-
-export interface Finca {
-  finca_id: string
-  nombre: string
-  created_at: string
-  lote: Lote[]
+export interface FincaVista {
+  nombre: string;
+  lotes: LoteVista[];
+  arboles: ArbolVista[];
+  conteo: Conteo;
+  total: number;
 }
