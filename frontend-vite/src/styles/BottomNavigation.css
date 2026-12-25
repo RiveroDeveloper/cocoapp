@@ -1,64 +1,51 @@
-.bottom-navigation {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 60px;
-  background: #fff;
-  border-top: 1px solid #ddd;
-  border-radius: 0;
-  box-shadow: none;
-  
-  display: flex;            /* importante: flex container */
-  flex-direction: row;      /* los items en fila */
-  justify-content: space-around; /* espacio igual entre botones */
-  align-items: center;      /* centra verticalmente los botones */
-
-  z-index: 2000;
-}
-
-.bottom-nav-item {
+.dock {
+  position: absolute;
+  z-index: 30;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
-  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+}
+
+.dock__item {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  flex: 1;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  transform: none;
+  gap: 7px;
+  height: 38px;
+  padding: 0 13px;
+  border-radius: 12px;
+  color: var(--tinta-suave);
+  font-weight: 550;
+  transition: background 0.15s, color 0.15s;
 }
 
-.bottom-nav-item:hover,
-.bottom-nav-item:focus,
-.bottom-nav-item:active {
-  background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  transform: none !important;
-  outline: none !important;
+.dock__item:hover {
+  background: var(--relleno);
+  color: var(--tinta);
 }
 
-/* Estilos globales para botones en la navegación inferior */
-.bottom-navigation button {
-  border: none !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  transform: none !important;
-  outline: none !important;
+.dock__item[aria-current] {
+  background: var(--control);
+  color: var(--control-tinta);
 }
 
-.bottom-navigation button:hover,
-.bottom-navigation button:focus,
-.bottom-navigation button:active {
-  background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  transform: none !important;
-  outline: none !important;
-}
+@media (max-width: 760px) {
+  .dock {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: 10px;
+    right: 10px;
+    transform: none;
+  }
 
+  .dock__item {
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    height: 48px;
+    padding: 0;
+    font-size: 0.8rem;
+  }
+}

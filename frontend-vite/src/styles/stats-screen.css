@@ -1,86 +1,73 @@
-/* Estilos para mejorar el responsivo de StatsScreen */
-
-/* Estilos para dispositivos móviles pequeños */
-@media (max-width: 640px) {
-  .stats-container {
-    padding: 12px !important;
-  }
-
-  .stats-header h2 {
-    font-size: 22px !important;
-  }
-
-  .stats-filters {
-    flex-direction: column !important;
-  }
-
-  .stats-filters select {
-    width: 100% !important;
-    min-width: 100% !important;
-  }
-
-  .stats-card {
-    padding: 16px !important;
-  }
-
-  .stats-metrics {
-    gap: 8px !important;
-  }
-
-  .stats-metric-item {
-    min-width: calc(33.333% - 8px) !important;
-  }
+.total {
+  margin: 14px 0 10px;
 }
 
-/* Estilos para tablets */
-@media (min-width: 641px) and (max-width: 1024px) {
-  .stats-container {
-    padding: 16px !important;
-  }
-
-  .stats-metrics {
-    gap: 12px !important;
-  }
+.total strong {
+  font-weight: 700;
 }
 
-/* Estilos para desktop */
-@media (min-width: 1025px) {
-  .stats-container {
-    padding: 24px !important;
-  }
+.distribucion .barra-estados {
+  height: 12px;
 }
 
-/* Animaciones */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.distribucion table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
 }
 
-.stats-card {
-  animation: fadeIn 0.3s ease-out;
+.distribucion tr + tr {
+  border-top: 1px solid var(--linea);
 }
 
-/* Scrollbar personalizado */
-.stats-content::-webkit-scrollbar {
-  width: 8px;
+.distribucion tbody th {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  font-weight: 500;
+  text-align: left;
 }
 
-.stats-content::-webkit-scrollbar-track {
-  background: var(--bg-secondary);
-  border-radius: 4px;
+.distribucion td {
+  text-align: right;
+  font-weight: 650;
 }
 
-.stats-content::-webkit-scrollbar-thumb {
-  background: var(--border-color);
-  border-radius: 4px;
+.distribucion td.suave {
+  width: 56px;
+  font-weight: 500;
 }
 
-.stats-content::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
+.comparacion {
+  margin: 0 -8px -8px;
+}
+
+.comparacion button {
+  display: grid;
+  grid-template-columns: 68px 1fr 28px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: var(--radio-s);
+  text-align: left;
+  font-weight: 550;
+  transition: background 0.15s;
+}
+
+.comparacion button:hover {
+  background: var(--relleno);
+}
+
+.comparacion .barra-estados {
+  height: 8px;
+}
+
+.comparacion__total {
+  text-align: right;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }
