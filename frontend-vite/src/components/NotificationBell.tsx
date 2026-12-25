@@ -1,177 +1,108 @@
-import { useState, useEffect, useRef } from "react";
-import "../styles/notification-bell.css";
+import { useEffect, useRef, useState } from "react";
+import { Bell, X } from "lucide-react";
+import type { Avisos } from "../hooks/useNotifications";
+import { haceCuanto, type Aviso } from "../utils/notifications";
+import Mazorca from "./Mazorca";
 import "../styles/notification-dropdown.css";
-import "../styles/notification-footer.css";
-
-
-type NotificationType = "error" | "warning" | "success" | "info" | "default";
-
-interface Notification {
-  id: string;
-  type: NotificationType;
-  title: string;
-  message: string;
-  timestamp: string | number | Date;
-  read: boolean;
-}
 
 interface NotificationBellProps {
-  notifications: Notification[];
-  unreadCount: number;
-  onMarkAsRead: (id: string) => void;
-  onMarkAllAsRead: () => void;
-  onDelete: (id: string) => void;
+  avisos: Avisos;
+  listo: boolean;
+  desactivados: boolean;
+  onAbrir: (aviso: Aviso) => void;
 }
 
-const NotificationBell: React.FC<NotificationBellProps> = ({
-  notifications,
-  unreadCount,
-  onMarkAsRead,
-  onMarkAllAsRead,
-  onDelete,
-}) => {
+const NotificationBell = ({ avisos, listo, desactivados, onAbrir }: NotificationBellProps) => {
   const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const caja = useRef<HTMLDivElement>(null);
+  const boton = useRef<HTMLButtonElement>(null);
+  const { avisos: lista, sinLeer } = avisos;
 
-  // Cerrar dropdown al hacer clic fuera
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
+    if (!isOpen) return;
+    const fuera = (e: PointerEvent) => {
+      if (!caja.current?.contains(e.target as Node)) setIsOpen(false);
     };
-
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
+    document.addEventListener("pointerdown", fuera, true);
+    return () => document.removeEventListener("pointerdown", fuera, true);
   }, [isOpen]);
 
-  const formatTime = (timestamp: string | number | Date): string => {
-    const now = new Date();
-    const notificationTime = new Date(timestamp);
-    const diffInMinutes = Math.floor(
-      (now.getTime() - notificationTime.getTime()) / (1000 * 60)
-    );
-
-    if (diffInMinutes < 1) {
-      return "Ahora";
-    }
-    if (diffInMinutes < 60) { 
-      return `${diffInMinutes}m`;
-    }
-    if (diffInMinutes < 1440) {
-      return `${Math.floor(diffInMinutes / 60)}h`;
-    }
-      return `${Math.floor(diffInMinutes / 1440)}d`;
-  };
-
-  const getNotificationIcon = (type: NotificationType): string => {
-    switch (type) {
-      case "error":
-        return "🚨";
-      case "warning":
-        return "⚠️";
-      case "success":
-        return "✅";
-      case "info":
-        return "ℹ️";
-      default:
-        return "📢";
+  const abrir = (a: Aviso) => {
+    void avisos.marcarLeido(a.id);
+    if (a.arbolId || a.loteId) {
+      setIsOpen(false);
+      onAbrir(a);
     }
   };
+
+  let vacio = "No hay avisos pendientes.";
+  if (desactivados) vacio = "Los avisos están apagados. Puedes activarlos en Perfil, Ajustes.";
+  else if (!listo) vacio = "Los avisos aparecen cuando terminan de cargar los datos.";
 
   return (
-    <div className="notification-bell" ref={dropdownRef}>
-      <button className="bell-button" onClick={() => setIsOpen(!isOpen)}>
-        🔔
-        {unreadCount > 0 && (
-          <span className="notification-badge">
-            {unreadCount > 99 ? "99+" : unreadCount}
-          </span>
-        )}
+    <div
+      className="avisos"
+      ref={caja}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && isOpen) {
+          setIsOpen(false);
+          boton.current?.focus();
+        }
+      }}
+    >
+      <button
+        ref={boton}
+        type="button"
+        className="avisos__campana vidrio"
+        aria-label={sinLeer ? `Avisos, ${sinLeer} sin leer` : "Avisos"}
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen(!isOpen)}
+      >
+        <Bell size={18} />
+        {sinLeer > 0 && <span className="avisos__cuenta">{sinLeer > 99 ? "99+" : sinLeer}</span>}
       </button>
 
       {isOpen && (
-        <div className="notification-dropdown">
-          <div className="notification-header">
-            <h3>Notificaciones</h3>
-            {unreadCount > 0 && (
-              <button
-                className="mark-all-read"
-                onClick={() => {
-                  onMarkAllAsRead();
-                }}
-              >
-                Marcar todas como leídas
+        <div className="avisos__lista vidrio vidrio--denso">
+          <header>
+            <h2>Avisos</h2>
+            {sinLeer > 0 && (
+              <button type="button" className="enlace" onClick={() => void avisos.marcarTodos()}>
+                Marcar todos como leídos
               </button>
             )}
-          </div>
-
-          <div className="notification-list">
-            {notifications.length === 0 ? (
-              <div className="empty-notifications">
-                <span>📭</span>
-                <p>No hay notificaciones</p>
-              </div>
-            ) : (
-              notifications.slice(0, 10).map((notification) => (
-                <div
-                  key={notification.id}
-                  className={`notification-item ${
-                    !notification.read ? "unread" : ""
-                  }`}
-                >
-                  <div className="notification-icon">
-                    {getNotificationIcon(notification.type)}
-                  </div>
-                  <div className="notification-content">
-                    <p className="notification-title">{notification.title}</p>
-                    <p className="notification-message">
-                      {notification.message}
-                    </p>
-                    <span className="notification-time">
-                      {formatTime(notification.timestamp)}
-                    </span>
-                  </div>
-                  <div className="notification-actions">
-                    {!notification.read && (
-                      <button
-                        className="mark-read-button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onMarkAsRead(notification.id);
-                        }}
-                        title="Marcar como leída"
-                      >
-                        ✓
-                      </button>
+          </header>
+          {lista.length === 0 ? (
+            <p className="avisos__vacio suave">{vacio}</p>
+          ) : (
+            <ul>
+              {lista.map((a) => (
+                <li key={a.id} className={a.read ? "aviso" : "aviso aviso--nuevo"}>
+                  <button type="button" className="aviso__texto" onClick={() => abrir(a)}>
+                    {a.arbolId || a.loteId ? (
+                      <Mazorca estado={a.arbolId ? "enfermo" : "maduro"} size={20} />
+                    ) : (
+                      <Bell size={17} aria-hidden="true" />
                     )}
-                    <button
-                      className="delete-notification"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDelete(notification.id);
-                      }}
-                      title="Eliminar"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-
-          {notifications.length > 10 && (
-            <div className="notification-footer">
-              <button onClick={() => setIsOpen(false)}>
-                Ver todas ({notifications.length})
-              </button>
-            </div>
+                    <span>
+                      <strong>{a.title}</strong>
+                      {a.message !== a.title && <span className="suave">{a.message}</span>}
+                      {a.timestamp && <time className="suave" dateTime={a.timestamp}>{haceCuanto(a.timestamp)}</time>}
+                      {!a.read && <span className="solo-lector">Sin leer</span>}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="icono"
+                    aria-label={`Descartar: ${a.title}`}
+                    title="Descartar"
+                    onClick={() => void avisos.borrar(a.id)}
+                  >
+                    <X size={16} />
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
       )}
