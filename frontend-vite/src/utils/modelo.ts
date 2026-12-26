@@ -51,15 +51,18 @@ function aSegmento(x: number, y: number, [ax, ay]: Position, [bx, by]: Position)
 // El nombre es más ancho que alto: los obstáculos a los lados cuentan como más cercanos.
 const ANCHO = 0.55;
 
-/** Punto del lote más alejado de árboles y bordes: ahí se lee mejor su nombre. */
-export function puntoEtiqueta(lote: LoteVista): [number, number] | null {
+/**
+ * Punto del lote más alejado de árboles y bordes: ahí se lee mejor su nombre.
+ * `copa` es lo que cada árbol tapa hacia el norte en la vista 3D, en grados.
+ */
+export function puntoEtiqueta(lote: LoteVista, copa = 0): [number, number] | null {
   const bordes = poligonos(lote.feature?.geometry).map((p) => p[0]);
   if (!bordes.length) return null;
   const vertices = bordes.flat();
   const xs = vertices.map((p) => p[0]);
   const ys = vertices.map((p) => p[1]);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const arboles = lote.arboles.flatMap((a) => (a.posicion ? [a.posicion] : []));
+  const arboles = lote.arboles.flatMap((a) => (a.posicion ? [a.posicion, [a.posicion[0] + copa, a.posicion[1]] as [number, number]] : []));
   const estrecho = (p: Position): Position => [p[0] * ANCHO, p[1]];
   const lados = bordes.flatMap((b) => b.slice(1).map((p, i) => [estrecho(b[i]), estrecho(p)] as const));
   let mejor: { d: number; p: [number, number] } | null = null;
