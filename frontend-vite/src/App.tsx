@@ -3,8 +3,9 @@ import { Toaster } from "sonner";
 import BottomNavigation from "./components/BottomNavigation";
 import EstadoCarga from "./components/EstadoCarga";
 import FiltroEstados from "./components/FiltroEstados";
-import FincaMap, { type Seleccion } from "./components/Map";
+import type { Seleccion } from "./components/Map";
 import NotificationBell from "./components/NotificationBell";
+import VistaFinca from "./components/VistaFinca";
 import { useAuth } from "./hooks/useAuth";
 import { useGeoData } from "./hooks/useGeoData";
 import { useNotifications } from "./hooks/useNotifications";
@@ -122,7 +123,7 @@ function App() {
         ))
       )}
       <main aria-label="Mapa de la finca">
-        <FincaMap
+        <VistaFinca
           finca={finca}
           cultivos={geo.cultivos}
           completo={geo.completo}
