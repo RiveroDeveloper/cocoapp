@@ -214,7 +214,7 @@ function Entrada() {
     if (sinMovimiento()) return;
     const ctx = gsap.context(() => {
       const trazos = gsap.utils.toArray<SVGPathElement>(".trazo-lote");
-      const mazorcas = gsap.utils.toArray<SVGElement>(".arbol .mazorca");
+      const mazorcas = gsap.utils.toArray<HTMLElement>(".arbol .mazorca");
       const linea = gsap.timeline();
       if (trazos.length) {
         trazos.forEach((t) => t.setAttribute("pathLength", "1"));

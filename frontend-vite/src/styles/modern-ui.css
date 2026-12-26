@@ -162,29 +162,11 @@ select option {
 
 /* Mazorca */
 .mazorca {
-  --color: var(--desconocido);
   flex: none;
   overflow: visible;
 }
 
-.mazorca--inmaduro {
-  --color: var(--inmaduro);
-}
-.mazorca--transicion {
-  --color: var(--transicion);
-}
-.mazorca--maduro {
-  --color: var(--maduro);
-}
-.mazorca--enfermo {
-  --color: var(--enfermo);
-}
-
 .mazorca__cuerpo {
-  fill: var(--color);
-}
-
-.mazorca--vacia .mazorca__cuerpo {
   fill: none;
   stroke: var(--desconocido);
   stroke-width: 2;

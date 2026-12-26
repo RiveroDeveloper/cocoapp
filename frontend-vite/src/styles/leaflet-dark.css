@@ -36,34 +36,60 @@
 }
 
 .arbol .mazorca {
-  width: 26px;
-  height: 26px;
-  transition: transform 0.2s var(--salida);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  transform: scale(var(--escala-arbol, 0.72));
+  transition: transform 0.25s var(--salida);
 }
 
-/* Borde claro para que cualquier color se separe del follaje */
-.arbol .mazorca__cuerpo {
-  stroke: #f3f8f5;
-  stroke-width: 2.4;
-  paint-order: stroke;
+/* Sombra sobre el terreno, corrida hacia el lado contrario al sol */
+.arbol:not(.arbol--vacio) .mazorca::before {
+  content: "";
+  position: absolute;
+  inset: 9px 0 -3px 9px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(4 12 8 / 0.62), rgb(4 12 8 / 0.3) 55%, transparent);
+  transform: rotate(-58deg) scaleY(0.6);
+}
+
+.arbol .mazorca img,
+.arbol .mazorca canvas {
+  position: absolute;
+  inset: -8px;
+  width: 60px;
+  height: 60px;
+}
+
+.arbol--3d .mazorca img {
+  visibility: hidden;
+}
+
+.arbol .mazorca svg {
+  width: 28px;
+  height: 28px;
+  overflow: visible;
 }
 
 .arbol .mazorca__tallo {
   stroke: #f3f8f5;
 }
 
-.arbol .mazorca--vacia .mazorca__cuerpo {
+.arbol .mazorca__cuerpo {
   fill: rgb(20 30 24 / 0.55);
+  stroke: #f3f8f5;
   stroke-width: 1.8;
 }
 
 .arbol:hover .mazorca {
-  transform: scale(1.12);
+  transform: scale(calc(var(--escala-arbol, 0.72) * 1.12));
 }
 
 .arbol--activo .mazorca,
 .arbol--activo:hover .mazorca {
-  transform: scale(1.35);
+  transform: scale(calc(var(--escala-arbol, 0.72) * 1.35));
 }
 
 .arbol--tenue {
