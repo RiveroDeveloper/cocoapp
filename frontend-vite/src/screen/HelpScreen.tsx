@@ -41,4 +41,19 @@ const HelpScreen = () => (
   </Panel>
 );
 
+      <p className="suave">
+        Las mazorcas parten de escaneos 3D de{" "}
+        <a href="https://sketchfab.com/3d-models/cacao-mazorca-agua-perlachiapas-5dd79a0d14364f35a253104a716a4336" target="_blank" rel="noreferrer">
+          Skarmuse
+        </a>{" "}
+        y{" "}
+        <a href="https://sketchfab.com/3d-models/cacao-fruit-b178389293c54245bdff3315435c8eb8" target="_blank" rel="noreferrer">
+          Skyler Young
+        </a>
+        , con licencia{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noreferrer">
+          CC BY 4.0
+        </a>
+        . Se aligeraron y se cambió su color.
+      </p>
 export default HelpScreen;
