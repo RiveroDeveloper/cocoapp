@@ -17,6 +17,9 @@ function poligonos(geo: Geometry | null | undefined): Position[][][] {
   return [];
 }
 
+/** Bordes de una geometría, en [longitud, latitud]. */
+export const anillos = (geo: Geometry | null | undefined): Position[][] => poligonos(geo).flat();
+
 function enAnillo([x, y]: Punto, anillo: Position[]) {
   let dentro = false;
   for (let i = 0, j = anillo.length - 1; i < anillo.length; j = i++) {
