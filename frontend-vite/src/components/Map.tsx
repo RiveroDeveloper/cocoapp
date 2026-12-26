@@ -13,6 +13,7 @@ import { encuadrar, mostrarFicha, sinMovimiento, volarA } from "../utils/mapView
 import "../utils/trazoFino";
 import ArbolFicha from "./ArbolFicha";
 import ArbolMarker from "./ArbolMarker";
+import Mazorcas3D from "./Mazorcas3D";
 
 const CENTRO: L.LatLngTuple = [6.8207, -73.6313];
 
@@ -24,7 +25,7 @@ export interface Seleccion {
   vez: number;
 }
 
-interface MapProps {
+export interface MapProps {
   finca: FincaVista;
   cultivos: FeatureCollection | null;
   completo: boolean;
@@ -36,6 +37,12 @@ interface MapProps {
   seleccion: Seleccion | null;
   onSelectArbol: (id: string | null) => void;
   onSelectLote: (id: string) => void;
+}
+
+interface PlanoProps extends MapProps {
+  /** Solo se ve mientras carga la vista 3D. */
+  dePaso?: boolean;
+  onVer3D?: () => void;
 }
 
 const Lotes = memo(function Lotes({
@@ -109,7 +116,8 @@ function Camara({
   tab,
   loteActivo,
   seleccion,
-}: Pick<MapProps, "finca" | "completo" | "tab" | "loteActivo" | "seleccion">) {
+  onVer3D,
+}: Pick<PlanoProps, "finca" | "completo" | "tab" | "loteActivo" | "seleccion" | "onVer3D">) {
   const map = useMap();
   const movido = useRef(false);
   const encuadrado = useRef(false);
@@ -204,6 +212,11 @@ function Camara({
       >
         <Scan size={17} />
       </button>
+      {onVer3D && (
+        <button type="button" className="icono" aria-label="Ver en 3D" title="Ver en 3D" onClick={onVer3D}>
+          <span className="controles__modo">3D</span>
+        </button>
+      )}
     </div>
   );
 }
@@ -250,7 +263,7 @@ function Entrada() {
   return null;
 }
 
-const FincaMap = (props: MapProps) => {
+const FincaMap = (props: PlanoProps) => {
   const { finca, cultivos, completo, bloqueado = false, filtro, seleccion, onSelectArbol, onSelectLote } = props;
   const caja = useRef<HTMLDivElement>(null);
   const [sinFoto, setSinFoto] = useState(false);
@@ -316,8 +329,9 @@ const FincaMap = (props: MapProps) => {
                 <ArbolFicha arbol={elegido} />
               </Popup>
             )}
+            {!props.dePaso && <Mazorcas3D arboles={finca.arboles} />}
             <Camara {...props} />
-            {completo && <Entrada />}
+            {completo && !props.dePaso && <Entrada />}
           </>
         )}
       </MapContainer>
