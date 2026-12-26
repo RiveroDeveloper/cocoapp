@@ -235,12 +235,26 @@
 .ficha__frutos {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 2px;
-  margin: 9px 0 7px -3px;
+  justify-content: center;
+  gap: 2px;
+  margin: 4px 0 8px;
 }
 
-.ficha__frutos li {
+.ficha__frutos button {
   display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+
+.ficha__frutos button:hover,
+.ficha__frutos button[aria-pressed="true"] {
+  background: var(--relleno);
 }
 
 .ficha__resumen {

@@ -23,7 +23,8 @@ const ArbolMarker = ({ arbol, selected, dimmed, onSelect }: Props) => {
     nodo.classList.toggle("arbol--activo", selected);
     nodo.classList.toggle("arbol--tenue", dimmed);
     nodo.setAttribute("aria-label", etiqueta);
-  }, [selected, dimmed, etiqueta, arbol.estado]);
+    nodo.dataset.arbol = arbol.id;
+  }, [selected, dimmed, etiqueta, arbol.id, arbol.estado]);
 
   if (!arbol.posicion) return null;
   return (
