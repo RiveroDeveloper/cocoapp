@@ -35,7 +35,7 @@ export function volarA(map: L.Map, punto: L.LatLngExpression, zoomMinimo: number
   const zoom = Math.max(map.getZoom(), zoomMinimo);
   const m = margenes();
   const { x, y } = map.getSize();
-  const alto = Math.min(90, (y - m.top - m.bottom) / 4);
+  const alto = Math.min(140, (y - m.top - m.bottom) / 4);
   const meta = L.point((m.left + x - m.right) / 2, (m.top + y - m.bottom) / 2 + alto);
   const centro = map.unproject(map.project(punto, zoom).add(L.point(x / 2, y / 2)).subtract(meta), zoom);
   if (sinMovimiento()) map.setView(centro, zoom, { animate: false });

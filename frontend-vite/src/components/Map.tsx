@@ -170,7 +170,11 @@ function Camara({
     if (!arbol?.posicion) return;
     movido.current = true;
     if (seleccion.modo === "volar") volarA(map, arbol.posicion, 18.5);
-    else mostrarFicha(map);
+    else {
+      // El contenido de la ficha llega un cuadro después de abrirse; antes no se puede medir.
+      const espera = window.setTimeout(() => mostrarFicha(map), 50);
+      return () => window.clearTimeout(espera);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, seleccion]);
 
@@ -299,7 +303,7 @@ const FincaMap = (props: MapProps) => {
               <Popup
                 key={elegido.id}
                 position={elegido.posicion}
-                offset={[0, -10]}
+                offset={[0, -20]}
                 minWidth={196}
                 maxWidth={250}
                 autoPan={false}
