@@ -1,0 +1,12 @@
+mazorca.glb
+  "Cacao Mazorca-Agua Perla,Chiapas" de Skarmuse (https://sketchfab.com/skarmuse)
+  https://sketchfab.com/3d-models/cacao-mazorca-agua-perlachiapas-5dd79a0d14364f35a253104a716a4336
+  Licencia CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+enferma.glb
+  "Cacao fruit" de Skyler Young (https://sketchfab.com/skyleryoung72)
+  https://sketchfab.com/3d-models/cacao-fruit-b178389293c54245bdff3315435c8eb8
+  Licencia CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Cambios: se enderezaron, se redujeron los polígonos y las texturas, y el color
+se reemplazó por el de cada estado del fruto. Las imágenes .webp salen de estos modelos.
