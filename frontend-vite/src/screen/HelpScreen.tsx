@@ -27,20 +27,20 @@ const HelpScreen = () => (
     </ul>
     <div className="prosa">
       <p>
-        Cada mazorca del mapa es un árbol. Su color es el estado más frecuente entre sus frutos; si tiene alguno
+        La mazorca que flota sobre cada árbol muestra el estado más frecuente entre sus frutos; si tiene alguno
         enfermo, se muestra como enfermo.
       </p>
-      <p>Toca un árbol para ver sus frutos, o un lote para ver sus árboles.</p>
+      <p>
+        Toca un árbol para verlo de frente, con sus mazorcas en el tronco y las ramas, y toca una mazorca para acercarte.
+        Toca un lote para ver sus árboles.
+      </p>
+      <p>El relieve es real, pero está exagerado, y los árboles se ven más grandes de lo que son.</p>
       <p>Los estados de arriba resaltan en el mapa los árboles que tienen frutos así.</p>
       {USA_MUESTRA && (
         <p>
           Estás viendo datos de muestra: una copia exportada de la finca. Los límites de los lotes son aproximados.
         </p>
       )}
-    </div>
-  </Panel>
-);
-
       <p className="suave">
         Las mazorcas parten de escaneos 3D de{" "}
         <a href="https://sketchfab.com/3d-models/cacao-mazorca-agua-perlachiapas-5dd79a0d14364f35a253104a716a4336" target="_blank" rel="noreferrer">
@@ -56,4 +56,8 @@ const HelpScreen = () => (
         </a>
         . Se aligeraron y se cambió su color.
       </p>
+    </div>
+  </Panel>
+);
+
 export default HelpScreen;
