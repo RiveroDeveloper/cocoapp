@@ -10,11 +10,18 @@ export function margenes() {
   const barra = caja(".barra");
   const dock = caja(".dock");
   const panel = caja(".panel");
+  const filtro = caja(".filtro");
+  const tarjeta = caja(".tarjeta");
   if (barra) m.top = barra.bottom + 12;
+  if (filtro && esMovil()) m.top = Math.max(m.top, filtro.bottom + 12);
   if (dock) m.bottom = window.innerHeight - dock.top + 12;
   if (panel) {
     if (esMovil()) m.bottom = window.innerHeight - panel.top + 12;
     else m.left = panel.right + 24;
+  }
+  if (tarjeta) {
+    if (esMovil()) m.bottom = window.innerHeight - tarjeta.top + 12;
+    else m.right = window.innerWidth - tarjeta.left + 24;
   }
   return m;
 }
